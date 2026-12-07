@@ -1,0 +1,71 @@
+import os
+from collections.abc import Iterator
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Connection
+from sqlalchemy.schema import CreateSchema
+
+from locate.infrastructure.database import create_database_engine
+
+_PROJECT_CONFIG = Path(__file__).resolve().parents[2] / "pyproject.toml"
+_TEST_DATABASE_URL = "LOCATE_TEST_DATABASE_URL"
+
+
+@pytest.fixture
+def connection() -> Iterator[Connection]:
+    url = os.environ.get(_TEST_DATABASE_URL)
+    if not url:
+        pytest.skip(f"Для проверки миграции укажи {_TEST_DATABASE_URL}")
+    engine = create_database_engine(url)
+    try:
+        with engine.connect() as connection:
+            schema = f"locate_test_{uuid4().hex}"
+            connection.execute(CreateSchema(schema))
+            connection.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            yield connection
+    finally:
+        engine.dispose()
+
+
+@pytest.fixture
+def migration_config(connection: Connection) -> Config:
+    config = Config(toml_file=_PROJECT_CONFIG)
+    config.attributes["connection"] = connection
+    return config
+
+
+@pytest.fixture
+def populated_database(connection: Connection, migration_config: Config) -> Connection:
+    command.upgrade(migration_config, "head")
+    connection.exec_driver_sql(
+        "INSERT INTO users (login, password_hash) VALUES ('reader', 'test-hash')"
+    )
+    connection.exec_driver_sql(
+        "INSERT INTO users (login, password_hash, role) "
+        "VALUES ('reviewer', 'test-hash', 'responsible_staff'), "
+        "('second-reader', 'test-hash', 'applicant')"
+    )
+    connection.exec_driver_sql(
+        "INSERT INTO access_tokens (token_hash, user_id, issued_at, expires_at) "
+        "SELECT repeat(digit, 64), 1, now(), now() + interval '48 hours' "
+        "FROM (VALUES ('a'), ('b')) AS tokens(digit)"
+    )
+    connection.exec_driver_sql(
+        "INSERT INTO items (public_description, hidden_features, found_place, found_at) "
+        "VALUES ('Часы', 'Гравировка', 'Библиотека', now())"
+    )
+    connection.exec_driver_sql(
+        "INSERT INTO claims (item_id, author_id, applicant_details, ownership_evidence, status) "
+        "VALUES (1, 1, 'Заявитель', 'Описание', 'approved'), "
+        "(1, 3, 'Другой заявитель', 'Другое описание', 'approved')"
+    )
+    connection.exec_driver_sql(
+        "INSERT INTO issuances (item_id, claim_id, recipient_id, issued_by_id, issued_at) "
+        "VALUES (1, 1, 1, 2, now())"
+    )
+    connection.exec_driver_sql("UPDATE items SET status = 'issued' WHERE id = 1")
+    return connection
