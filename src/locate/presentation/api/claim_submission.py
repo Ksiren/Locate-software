@@ -1,7 +1,7 @@
 from http import HTTPStatus
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from locate.application.use_cases.submit_claim import (
     ApplicantRoleRequired,
@@ -11,6 +11,7 @@ from locate.application.use_cases.submit_claim import (
 )
 from locate.domain.claim_submission import ClaimSubmission
 from locate.domain.item import ItemNotOnHold
+from locate.presentation.api.claim_fields import ClaimText
 from locate.presentation.api.current_user import CurrentUser
 from locate.presentation.api.json_body_route import JsonBodyRoute
 from locate.presentation.api.schemas import ErrorResponse
@@ -22,16 +23,8 @@ class SubmitClaimRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     item_id: int = Field(strict=True, gt=0, le=_MAX_ITEM_ID)
-    applicant_details: str
-    ownership_evidence: str
-
-    @field_validator("applicant_details", "ownership_evidence")
-    @classmethod
-    def validate_text(cls, value: str) -> str:
-        if not value.strip() or "\0" in value:
-            raise ValueError("Требуется непустой текст без нулевого символа")
-        value.encode("utf-8")
-        return value
+    applicant_details: ClaimText
+    ownership_evidence: ClaimText
 
 
 def claim_submission_router(submit_claim: SubmitClaimUseCase | None) -> APIRouter:
