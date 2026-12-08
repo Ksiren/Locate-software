@@ -8,24 +8,9 @@ from sqlalchemy import Engine, text
 from locate.domain.user import UserRole
 
 _CLAIMS = "/claims"
-_PASSWORD = "Тестовый пароль заявителя"
 _DETAILS = " Анна, группа 247 "
 _EVIDENCE = "На ремешке мои инициалы"
 _HIDDEN = "Серийный номер под крышкой"
-
-
-def register_applicant(client: TestClient, login: str) -> tuple[int, dict[str, str]]:
-    credentials = {"login": login, "password": _PASSWORD}
-    registration = client.post("/auth/register", json=credentials)
-    assert registration.status_code == 201
-    grant = client.post("/auth/get_token", json=credentials)
-    assert grant.status_code == 200
-    return registration.json()["id"], {"Authorization": f"Bearer {grant.json()['access_token']}"}
-
-
-@pytest.fixture
-def applicant(identity_client: TestClient) -> tuple[int, dict[str, str]]:
-    return register_applicant(identity_client, "reader")
 
 
 @pytest.fixture
@@ -47,11 +32,11 @@ def claim_count(database: Engine) -> int:
 
 
 def test_applicants_submit_pending_claims_for_one_item(
-    identity_client: TestClient, registration_database: Engine, submission: dict
+    identity_client: TestClient, registration_database: Engine, register_applicant, submission: dict
 ) -> None:
     expected = []
     for login in ("reader", "other"):
-        user_id, headers = register_applicant(identity_client, login)
+        user_id, headers = register_applicant(login)
         response = identity_client.post(_CLAIMS, headers=headers, json=submission)
         assert response.status_code == 201
         claim_id = response.json()["id"]
