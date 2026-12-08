@@ -6,10 +6,14 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Connection, Engine
 from sqlalchemy.schema import CreateSchema, DropSchema
 
+from locate.bootstrap import create_app
+from locate.domain.user import AuthenticatedUser
 from locate.infrastructure.database import DATABASE_URL_VARIABLE, create_database_engine
+from locate.presentation.api.current_user import CurrentUser
 
 _PROJECT_CONFIG = Path(__file__).resolve().parents[2] / "pyproject.toml"
 _TEST_DATABASE_URL = "LOCATE_TEST_DATABASE_URL"
@@ -53,6 +57,18 @@ def registration_database(test_engine: Engine, monkeypatch: pytest.MonkeyPatch) 
     finally:
         with test_engine.begin() as connection:
             connection.execute(DropSchema(schema, cascade=True))
+
+
+@pytest.fixture
+def identity_client(registration_database: Engine) -> Iterator[TestClient]:
+    app = create_app()
+
+    @app.get("/test/identity")
+    def identity(current_user: CurrentUser) -> AuthenticatedUser:
+        return current_user
+
+    with TestClient(app) as client:
+        yield client
 
 
 @pytest.fixture
