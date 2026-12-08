@@ -16,11 +16,16 @@ from locate.application.interactors.register_user import RegisterUserInteractor
 from locate.application.interactors.resolve_current_user import ResolveCurrentUserInteractor
 from locate.application.interactors.revoke_token import RevokeTokenInteractor
 from locate.application.interactors.submit_claim import SubmitClaimInteractor
-from locate.infrastructure.database import DATABASE_URL_VARIABLE, create_database_engine
-from locate.infrastructure.password_verifier import PasswordVerifier
-from locate.infrastructure.postgres_access_token_repository import PostgresAccessTokenRepository
-from locate.infrastructure.postgres_claim_repository import PostgresClaimRepository
-from locate.infrastructure.postgres_user_repository import PostgresUserRepository
+from locate.infrastructure.postgresql.connection import (
+    DATABASE_URL_VARIABLE,
+    create_database_engine,
+)
+from locate.infrastructure.postgresql.repositories.access_tokens import (
+    PostgresAccessTokenRepository,
+)
+from locate.infrastructure.postgresql.repositories.claims import PostgresClaimRepository
+from locate.infrastructure.postgresql.repositories.users import PostgresUserRepository
+from locate.infrastructure.security.password_verifier import PasswordVerifier
 from locate.presentation.api.claim_submission import claim_submission_router
 from locate.presentation.api.login import login_router
 from locate.presentation.api.registration import registration_router

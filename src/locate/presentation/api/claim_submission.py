@@ -3,13 +3,14 @@ from http import HTTPStatus
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from locate.application.claim_submission import (
-    ClaimSubmission,
+from locate.application.use_cases.submit_claim import (
+    ApplicantRoleRequired,
     ItemNotFound,
-    ItemNotOnHold,
+    SubmitClaimUseCase,
     SubmittedClaim,
 )
-from locate.application.use_cases.submit_claim import ApplicantRoleRequired, SubmitClaimUseCase
+from locate.domain.claim_submission import ClaimSubmission
+from locate.domain.item import ItemNotOnHold
 from locate.presentation.api.current_user import CurrentUser
 from locate.presentation.api.json_body_route import JsonBodyRoute
 from locate.presentation.api.schemas import ErrorResponse

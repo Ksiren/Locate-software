@@ -1,7 +1,7 @@
 from alembic import context
 from sqlalchemy import Connection
 
-from locate.infrastructure.database import create_database_engine
+from locate.infrastructure.postgresql.connection import create_database_engine
 
 
 def migrate(connection: Connection | None = None) -> None:

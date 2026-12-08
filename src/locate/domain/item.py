@@ -11,6 +11,15 @@ class ItemStatus(StrEnum):
     ISSUED = "issued"
 
 
+class ItemNotOnHold(ValueError):
+    pass
+
+
+def require_item_on_hold(status: ItemStatus) -> None:
+    if status != ItemStatus.ON_HOLD:
+        raise ItemNotOnHold(_ITEM_ALREADY_ISSUED)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Item:
     id: int
@@ -21,6 +30,5 @@ class Item:
     status: ItemStatus = ItemStatus.ON_HOLD
 
     def mark_issued(self) -> Self:
-        if self.status != ItemStatus.ON_HOLD:
-            raise ValueError(_ITEM_ALREADY_ISSUED)
+        require_item_on_hold(self.status)
         return replace(self, status=ItemStatus.ISSUED)

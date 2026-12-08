@@ -157,11 +157,13 @@ HTTP-обработчик вызывает сценарий и какие опе
 
 | Где в `src/locate` | За что отвечает |
 | --- | --- |
-| [domain](src/locate/domain) | Модели и предметные правила. Например, `Claim.approve()` проверяет, что заявка ещё ожидает решения. |
+| [domain](src/locate/domain) | Модели и предметные правила. Например, новая заявка `ClaimSubmission` получает статус `pending`, а `Claim.approve()` проверяет, что заявка ожидает решения. |
 | [application/use_cases](src/locate/application/use_cases) | Входной контракт сценария. Определяет аргументы и результат `execute`, а также ошибки, которые обрабатывает вызывающая сторона. |
 | [application/interactors](src/locate/application/interactors) | Реализации UseCase. Интерактор выполняет один сценарий, применяет предметные правила и вызывает нужные ему порты. |
 | [application/outbound_ports](src/locate/application/outbound_ports) | Интерфейсы репозиториев. Описывают, какие операции с данными нужны интерактору. |
-| [infrastructure](src/locate/infrastructure) | Подключение SQLAlchemy, реализации портов для PostgreSQL, SQL-запросы и транзакции. |
+| [infrastructure/postgresql/connection.py](src/locate/infrastructure/postgresql/connection.py) | Подключение SQLAlchemy к PostgreSQL. |
+| [infrastructure/postgresql/repositories](src/locate/infrastructure/postgresql/repositories) | Реализации портов для пользователей, токенов и заявок. Здесь выполняются SQL-запросы и транзакции. |
+| [infrastructure/security](src/locate/infrastructure/security) | Проверка пароля по хешу Argon2id. |
 | [presentation/api](src/locate/presentation/api) | Маршруты FastAPI и схемы Pydantic. Обработчик проверяет формат запроса, вызывает UseCase и переводит результат или ошибку в HTTP-ответ. |
 | [bootstrap.py](src/locate/bootstrap.py) | Фабрика `create_app` передаёт репозиторий в интерактор, а интерактор - в роутер. |
 

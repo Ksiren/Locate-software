@@ -12,7 +12,10 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from locate.bootstrap import create_app
 from locate.domain.user import AuthenticatedUser
-from locate.infrastructure.database import DATABASE_URL_VARIABLE, create_database_engine
+from locate.infrastructure.postgresql.connection import (
+    DATABASE_URL_VARIABLE,
+    create_database_engine,
+)
 from locate.presentation.api.current_user import CurrentUser
 
 _PROJECT_CONFIG = Path(__file__).resolve().parents[2] / "pyproject.toml"
