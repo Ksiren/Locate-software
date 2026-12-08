@@ -10,7 +10,7 @@ from locate.presentation.api.json_body_route import JsonBodyRoute
 _REGISTER_PATH = "/auth/register"
 _LOGIN_TAKEN = "Логин уже занят"
 _DATABASE_UNAVAILABLE = "Регистрация временно недоступна"
-_BLANK_PASSWORD = "Пароль не может состоять только из пробелов"
+_WHITESPACE_ONLY_ERROR = "Пароль не может состоять только из пробелов"
 
 
 class RegistrationRequest(BaseModel):
@@ -24,7 +24,7 @@ class RegistrationRequest(BaseModel):
     def validate_password(cls, value: SecretStr) -> SecretStr:
         password = value.get_secret_value()
         if password.isspace():
-            raise ValueError(_BLANK_PASSWORD)
+            raise ValueError(_WHITESPACE_ONLY_ERROR)
         password.encode("utf-8")
         return value
 
