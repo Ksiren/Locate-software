@@ -16,6 +16,7 @@ _FIND_ACTIVE_USER = text(
     "SELECT users.id, users.role FROM access_tokens JOIN users ON users.id = access_tokens.user_id "
     "WHERE access_tokens.token_hash = :token_hash AND access_tokens.expires_at > :now"
 )
+_DELETE_TOKEN = text("DELETE FROM access_tokens WHERE token_hash = :token_hash")
 
 
 class PostgresAccessTokenRepository(AccessTokenRepository):
@@ -31,3 +32,7 @@ class PostgresAccessTokenRepository(AccessTokenRepository):
             params = {"token_hash": token_hash, "now": now}
             row = session.execute(_FIND_ACTIVE_USER, params).one_or_none()
         return AuthenticatedUser(id=row.id, role=UserRole(row.role)) if row is not None else None
+
+    def delete_by_hash(self, token_hash: str) -> None:
+        with self._sessions.begin() as session:
+            session.execute(_DELETE_TOKEN, {"token_hash": token_hash})

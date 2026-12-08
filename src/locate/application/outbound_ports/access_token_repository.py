@@ -11,3 +11,6 @@ class AccessTokenRepository(ABC):
 
     @abstractmethod
     def find_active_user(self, token_hash: str, now: datetime) -> AuthenticatedUser | None: ...
+
+    @abstractmethod
+    def delete_by_hash(self, token_hash: str) -> None: ...

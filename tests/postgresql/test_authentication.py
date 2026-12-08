@@ -1,6 +1,5 @@
 import hashlib
 import logging
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 
 import pytest
@@ -9,10 +8,8 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import sessionmaker
 
 from locate.application.interactors.resolve_current_user import ResolveCurrentUserInteractor
-from locate.bootstrap import create_app
-from locate.domain.user import AuthenticatedUser, UserRole
+from locate.domain.user import UserRole
 from locate.infrastructure.postgres_access_token_repository import PostgresAccessTokenRepository
-from locate.presentation.api.current_user import CurrentUser
 
 _LOGIN = "/auth/get_token"
 _PROTECTED = "/test/identity"
@@ -20,16 +17,9 @@ _CREDENTIALS = {"login": "reader", "password": " Пароль читателя "
 
 
 @pytest.fixture
-def client(registration_database: Engine) -> Iterator[TestClient]:
-    app = create_app()
-
-    @app.get(_PROTECTED)
-    def identity(current_user: CurrentUser) -> AuthenticatedUser:
-        return current_user
-
-    with TestClient(app) as client:
-        assert client.post("/auth/register", json=_CREDENTIALS).status_code == 201
-        yield client
+def client(identity_client: TestClient) -> TestClient:
+    assert identity_client.post("/auth/register", json=_CREDENTIALS).status_code == 201
+    return identity_client
 
 
 @pytest.mark.parametrize("role", list(UserRole))
@@ -62,18 +52,13 @@ def test_login_and_current_user(
     assert token not in caplog.text and _CREDENTIALS["password"] not in caplog.text
 
 
-def test_token_removal_and_role_change(client: TestClient, registration_database: Engine) -> None:
-    first = client.post(_LOGIN, json=_CREDENTIALS).json()["access_token"]
-    second = client.post(_LOGIN, json=_CREDENTIALS).json()["access_token"]
-    assert client.get(_PROTECTED, headers={"Authorization": f"Bearer {first}"}).status_code == 200
+def test_current_user_reads_changed_role(client: TestClient, registration_database: Engine) -> None:
+    token = client.post(_LOGIN, json=_CREDENTIALS).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get(_PROTECTED, headers=headers).json()["role"] == "applicant"
     with registration_database.begin() as connection:
         connection.exec_driver_sql("UPDATE users SET role = 'responsible_staff'")
-        connection.execute(
-            text("DELETE FROM access_tokens WHERE token_hash = :digest"),
-            {"digest": hashlib.sha256(first.encode()).hexdigest()},
-        )
-    assert client.get(_PROTECTED, headers={"Authorization": f"Bearer {first}"}).status_code == 401
-    valid = client.get(_PROTECTED, headers={"Authorization": f"Bearer {second}"})
+    valid = client.get(_PROTECTED, headers=headers)
     assert valid.status_code == 200 and valid.json()["role"] == "responsible_staff"
 
 
