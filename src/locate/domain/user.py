@@ -9,6 +9,12 @@ class UserRole(StrEnum):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AuthenticatedUser:
+    id: int
+    role: UserRole
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class User:
     id: int
     login: str

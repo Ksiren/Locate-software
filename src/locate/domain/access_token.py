@@ -1,5 +1,10 @@
 from dataclasses import dataclass, field
 from datetime import datetime
+from hashlib import sha256
+
+
+def hash_token(token: str) -> str:
+    return sha256(token.encode("ascii")).hexdigest()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
