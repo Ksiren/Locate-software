@@ -8,10 +8,10 @@ from fastapi.routing import APIRoute
 
 _JSON_TYPE = "application/json"
 _EXPECTED_JSON = "Требуется JSON в теле запроса"
-_INVALID_CREDENTIAL_FIELDS = "Проверьте поля запроса"
+_INVALID_FIELDS = "Проверьте поля запроса"
 
 
-class CredentialsRoute(APIRoute):
+class JsonBodyRoute(APIRoute):
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
 
@@ -20,12 +20,10 @@ class CredentialsRoute(APIRoute):
             if media_type != _JSON_TYPE:
                 raise HTTPException(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, _EXPECTED_JSON)
             if request.query_params:
-                raise HTTPException(HTTPStatus.UNPROCESSABLE_ENTITY, _INVALID_CREDENTIAL_FIELDS)
+                raise HTTPException(HTTPStatus.UNPROCESSABLE_ENTITY, _INVALID_FIELDS)
             try:
                 return await handler(request)
             except RequestValidationError:
-                raise HTTPException(
-                    HTTPStatus.UNPROCESSABLE_ENTITY, _INVALID_CREDENTIAL_FIELDS
-                ) from None
+                raise HTTPException(HTTPStatus.UNPROCESSABLE_ENTITY, _INVALID_FIELDS) from None
 
         return handle

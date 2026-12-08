@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from locate.application.use_cases.register_user import LoginAlreadyExists, RegisterUserUseCase
 from locate.presentation.api.credentials import CredentialError, LoginName
-from locate.presentation.api.credentials_route import CredentialsRoute
+from locate.presentation.api.json_body_route import JsonBodyRoute
 
 _REGISTER_PATH = "/auth/register"
 _LOGIN_TAKEN = "Логин уже занят"
@@ -34,7 +34,7 @@ class RegistrationResponse(BaseModel):
 
 
 def registration_router(registration: RegisterUserUseCase | None) -> APIRouter:
-    router = APIRouter(route_class=CredentialsRoute)
+    router = APIRouter(route_class=JsonBodyRoute)
     errors = {
         status: {"model": CredentialError}
         for status in (

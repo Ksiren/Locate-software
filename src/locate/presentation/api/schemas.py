@@ -5,6 +5,10 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 
+class ErrorResponse(BaseModel):
+    detail: str
+
+
 class HealthStatus(StrEnum):
     OK = "ok"
 
