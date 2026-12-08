@@ -5,7 +5,8 @@ REST API бюро находок: сотрудник регистрирует в
 
 Сейчас реализована запускаемая основа для EK1: `GET /health` отвечает
 HTTP 200 и `{"status":"ok"}`. Это проверка работы HTTP-сервиса.
-Предметные сценарии, аутентификация и PostgreSQL пока не реализованы.
+В PostgreSQL есть схема для пользователей, токенов, вещей, заявок и выдач.
+Предметные HTTP-сценарии и аутентификация пока не реализованы.
 
 Документы: [паспорт проекта](PROJECT.md),
 [требования безопасности](SECURITY_REQUIREMENTS.md),
@@ -18,7 +19,7 @@ HTTP 200 и `{"status":"ok"}`. Это проверка работы HTTP-сер�
 Нужны Python 3.12 или новее, pip и curl. Команды выполняются из корня
 репозитория. Установка, запуск и проверки выполнены на macOS с Python 3.14.6.
 Для установки зависимостей нужен доступ к PyPI;
-для самого запуска БД, облако и внешние сервисы не требуются.
+для `GET /health` база не нужна.
 
 Команды для macOS/Linux:
 
@@ -47,6 +48,34 @@ content-type: application/json
 Остановить сервер: `Ctrl+C` в терминале с Uvicorn.
 Сервис слушает только локальный интерфейс `127.0.0.1`.
 Swagger UI доступен по адресу <http://127.0.0.1:8000/docs>.
+
+## PostgreSQL
+
+Для [первой миграции](migrations/versions/0001_initial_schema.py) нужен запущенный
+PostgreSQL с кодировкой UTF-8. Из корня репозитория в активном окружении создай
+локальную базу под своей ролью PostgreSQL и примени миграции:
+
+```bash
+createdb --encoding=UTF8 locate
+export LOCATE_DATABASE_URL='postgresql+psycopg:///locate'
+python -m alembic upgrade head
+python -m alembic current
+```
+
+`createdb` выполняется один раз. Для существующей базы начни с `export` и укажи
+её адрес. После первой миграции `current` показывает `0001 (head)`. Повторный
+`upgrade head` сохраняет данные. На пустой базе миграция создаёт пять предметных
+таблиц и таблицу Alembic с номером версии.
+
+Чтобы проверить миграцию на PostgreSQL, укажи тестовую базу:
+
+```bash
+LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgresql
+```
+
+Для тестов нужна роль с правом создавать схемы. Каждый тест создаёт отдельную
+схему внутри транзакции и откатывает её в конце. Без `LOCATE_TEST_DATABASE_URL`
+pytest пропускает проверки PostgreSQL.
 
 ## Проверки
 
@@ -86,6 +115,7 @@ python -m ruff format --check .
 src/locate/
   bootstrap.py                 # create_app: сборка приложения
   domain/                      # роли, учётные записи, токены, вещи, заявки и выдачи
+  infrastructure/database.py   # подключение SQLAlchemy к PostgreSQL
   presentation/api/
     routes.py                  # HTTP-маршруты
     schemas.py                 # Pydantic-схемы ответов

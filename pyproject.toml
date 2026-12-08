@@ -9,8 +9,11 @@ description = "REST API бюро находок"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic==1.20.1",
     "fastapi==0.142.2",
+    "psycopg[binary]==3.3.9",
     "pydantic==2.13.5",
+    "SQLAlchemy==2.0.59",
     "uvicorn==0.54.0",
 ]
 
@@ -26,6 +29,9 @@ version = {attr = "locate.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
