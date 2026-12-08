@@ -1,9 +1,9 @@
-from sqlalchemy import text
+from sqlalchemy import Row, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from locate.application.claim_details import ClaimDetails
 from locate.application.outbound_ports.claim_reader import ClaimReader
 from locate.application.public_item import PublicItem
-from locate.application.use_cases.get_claim import ClaimDetails
 from locate.domain.claim import ClaimStatus
 from locate.domain.item import ItemStatus
 
@@ -13,10 +13,24 @@ _SELECT_CLAIM = """
            i.found_at, i.status AS item_status
     FROM claims AS c
     JOIN items AS i ON i.id = c.item_id
-    WHERE c.id = :claim_id
 """
-_BY_ID = text(_SELECT_CLAIM)
-_BY_ID_AND_AUTHOR = text(_SELECT_CLAIM + " AND c.author_id = :author_id")
+_SELECT_BY_ID = _SELECT_CLAIM + " WHERE c.id = :claim_id"
+_BY_ID = text(_SELECT_BY_ID)
+_BY_ID_AND_AUTHOR = text(_SELECT_BY_ID + " AND c.author_id = :author_id")
+_LIST_CLAIMS = text(
+    _SELECT_CLAIM
+    + """
+    WHERE (CAST(:author_id AS bigint) IS NULL OR c.author_id = :author_id)
+      AND (CAST(:query AS text) = '' OR EXISTS (
+          SELECT 1
+          FROM unnest(ARRAY[c.applicant_details, c.ownership_evidence,
+                            i.public_description, i.found_place]) AS searchable(value)
+          WHERE strpos(lower(value COLLATE pg_catalog.pg_unicode_fast),
+                       lower(CAST(:query AS text) COLLATE pg_catalog.pg_unicode_fast)) > 0
+      ))
+    ORDER BY c.id
+    """
+)
 
 
 class PostgresClaimReader(ClaimReader):
@@ -28,8 +42,15 @@ class PostgresClaimReader(ClaimReader):
         parameters = {"claim_id": claim_id, "author_id": author_id}
         with self._sessions() as session:
             row = session.execute(query, parameters).one_or_none()
-        if row is None:
-            return None
+        return self._to_details(row) if row is not None else None
+
+    def find_all(self, *, author_id: int | None, query: str) -> list[ClaimDetails]:
+        with self._sessions() as session:
+            rows = session.execute(_LIST_CLAIMS, {"author_id": author_id, "query": query})
+            return [self._to_details(row) for row in rows]
+
+    @staticmethod
+    def _to_details(row: Row) -> ClaimDetails:
         return ClaimDetails(
             id=row.id,
             author_id=row.author_id,
