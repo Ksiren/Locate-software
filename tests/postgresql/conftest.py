@@ -6,29 +6,53 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Connection
-from sqlalchemy.schema import CreateSchema
+from sqlalchemy import Connection, Engine
+from sqlalchemy.schema import CreateSchema, DropSchema
 
-from locate.infrastructure.database import create_database_engine
+from locate.infrastructure.database import DATABASE_URL_VARIABLE, create_database_engine
 
 _PROJECT_CONFIG = Path(__file__).resolve().parents[2] / "pyproject.toml"
 _TEST_DATABASE_URL = "LOCATE_TEST_DATABASE_URL"
 
 
 @pytest.fixture
-def connection() -> Iterator[Connection]:
+def test_engine() -> Iterator[Engine]:
     url = os.environ.get(_TEST_DATABASE_URL)
     if not url:
-        pytest.skip(f"Для проверки миграции укажи {_TEST_DATABASE_URL}")
+        pytest.skip(f"Для тестов PostgreSQL укажи {_TEST_DATABASE_URL}")
     engine = create_database_engine(url)
     try:
-        with engine.connect() as connection:
-            schema = f"locate_test_{uuid4().hex}"
-            connection.execute(CreateSchema(schema))
-            connection.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
-            yield connection
+        yield engine
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def connection(test_engine: Engine) -> Iterator[Connection]:
+    with test_engine.connect() as connection:
+        schema = f"locate_test_{uuid4().hex}"
+        connection.execute(CreateSchema(schema))
+        connection.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+        yield connection
+
+
+@pytest.fixture
+def registration_database(test_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
+    schema = f"locate_test_{uuid4().hex}"
+    with test_engine.begin() as connection:
+        connection.execute(CreateSchema(schema))
+    try:
+        url = test_engine.url.update_query_dict({"options": f"-csearch_path={schema}"})
+        monkeypatch.setenv(DATABASE_URL_VARIABLE, url.render_as_string(hide_password=False))
+        command.upgrade(Config(toml_file=_PROJECT_CONFIG), "head")
+        engine = create_database_engine()
+        try:
+            yield engine
+        finally:
+            engine.dispose()
+    finally:
+        with test_engine.begin() as connection:
+            connection.execute(DropSchema(schema, cascade=True))
 
 
 @pytest.fixture

@@ -3,10 +3,8 @@
 REST API бюро находок: сотрудник регистрирует вещь, пользователь подаёт заявку,
 ответственный сотрудник принимает решение и оформляет выдачу.
 
-Сейчас реализована запускаемая основа для EK1: `GET /health` отвечает
-HTTP 200 и `{"status":"ok"}`. Это проверка работы HTTP-сервиса.
-В PostgreSQL есть схема для пользователей, токенов, вещей, заявок и выдач.
-Предметные HTTP-сценарии и аутентификация пока не реализованы.
+Работают `GET /health` для проверки сервиса и `POST /auth/register` для
+регистрации заявителя. Учётные записи хранятся в PostgreSQL.
 
 Документы: [паспорт проекта](PROJECT.md),
 [требования безопасности](SECURITY_REQUIREMENTS.md),
@@ -27,7 +25,7 @@ HTTP 200 и `{"status":"ok"}`. Это проверка работы HTTP-сер�
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -c requirements.lock -e ".[dev]"
-python -m uvicorn locate.bootstrap:create_app --factory --host 127.0.0.1 --port 8000
+python -m uvicorn locate.bootstrap:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 В другом терминале:
@@ -67,15 +65,22 @@ python -m alembic current
 `upgrade head` сохраняет данные. На пустой базе миграция создаёт пять предметных
 таблиц и таблицу Alembic с номером версии.
 
-Чтобы проверить миграцию на PostgreSQL, укажи тестовую базу:
+Чтобы проверить миграцию и регистрацию на PostgreSQL, укажи тестовую базу:
 
 ```bash
 LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgresql
 ```
 
-Для тестов нужна роль с правом создавать схемы. Каждый тест создаёт отдельную
-схему внутри транзакции и откатывает её в конце. Без `LOCATE_TEST_DATABASE_URL`
-pytest пропускает проверки PostgreSQL.
+Для тестов нужна роль с правом создавать схемы. Каждый тест работает в своей
+временной схеме. Без `LOCATE_TEST_DATABASE_URL` pytest пропускает проверки PostgreSQL.
+
+## Регистрация
+
+После миграции запусти Uvicorn из терминала с заданным `LOCATE_DATABASE_URL`.
+В Swagger UI открой `POST /auth/register` и передай в JSON поля `login` и `password`.
+Сервер создаёт заявителя и возвращает `201` с его ID, например `{"id":1}`.
+Повтор с тем же логином возвращает `409`, ошибка в полях - `422`.
+Формат логина и пароля описан в [D-01](SECURITY_DECISIONS.md#регистрация-и-вход).
 
 ## Проверки
 
