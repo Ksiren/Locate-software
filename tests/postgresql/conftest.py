@@ -1,5 +1,5 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from uuid import uuid4
 
@@ -72,6 +72,25 @@ def identity_client(registration_database: Engine) -> Iterator[TestClient]:
 
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture
+def register_applicant(identity_client: TestClient) -> Callable[[str], tuple[int, dict[str, str]]]:
+    def register(login: str) -> tuple[int, dict[str, str]]:
+        credentials = {"login": login, "password": "Тестовый пароль заявителя"}
+        registration = identity_client.post("/auth/register", json=credentials)
+        assert registration.status_code == 201
+        grant = identity_client.post("/auth/get_token", json=credentials)
+        assert grant.status_code == 200
+        token = grant.json()["access_token"]
+        return registration.json()["id"], {"Authorization": f"Bearer {token}"}
+
+    return register
+
+
+@pytest.fixture
+def applicant(register_applicant) -> tuple[int, dict[str, str]]:
+    return register_applicant("reader")
 
 
 @pytest.fixture

@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
 from locate import __version__
+from locate.application.interactors.get_claim import GetClaimInteractor
 from locate.application.interactors.issue_token import IssueTokenInteractor
 from locate.application.interactors.register_user import RegisterUserInteractor
 from locate.application.interactors.resolve_current_user import ResolveCurrentUserInteractor
@@ -23,9 +24,11 @@ from locate.infrastructure.postgresql.connection import (
 from locate.infrastructure.postgresql.repositories.access_tokens import (
     PostgresAccessTokenRepository,
 )
+from locate.infrastructure.postgresql.repositories.claim_reader import PostgresClaimReader
 from locate.infrastructure.postgresql.repositories.claims import PostgresClaimRepository
 from locate.infrastructure.postgresql.repositories.users import PostgresUserRepository
 from locate.infrastructure.security.password_verifier import PasswordVerifier
+from locate.presentation.api.claim_details import claim_details_router
 from locate.presentation.api.claim_submission import claim_submission_router
 from locate.presentation.api.login import login_router
 from locate.presentation.api.registration import registration_router
@@ -52,6 +55,7 @@ def create_app() -> FastAPI:
     resolve_current_user = None
     revoke_token = None
     submit_claim = None
+    get_claim = None
     if engine is not None:
         sessions = sessionmaker(engine)
         user_repository = PostgresUserRepository(sessions)
@@ -63,6 +67,7 @@ def create_app() -> FastAPI:
         resolve_current_user = ResolveCurrentUserInteractor(tokens, lambda: datetime.now(UTC))
         revoke_token = RevokeTokenInteractor(tokens)
         submit_claim = SubmitClaimInteractor(PostgresClaimRepository(sessions))
+        get_claim = GetClaimInteractor(PostgresClaimReader(sessions))
 
     app = FastAPI(title=_API_TITLE, version=__version__, lifespan=lifespan)
     app.state.resolve_current_user = resolve_current_user
@@ -71,4 +76,5 @@ def create_app() -> FastAPI:
     app.include_router(login_router(issue_token))
     app.include_router(token_revocation_router(revoke_token))
     app.include_router(claim_submission_router(submit_claim))
+    app.include_router(claim_details_router(get_claim))
     return app
