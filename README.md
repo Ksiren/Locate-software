@@ -118,47 +118,39 @@ python -m ruff format --check .
 
 ## Архитектура
 
-Один сервис с разделением по Clean Architecture.
+Locate - один сервис на FastAPI с общей предметной моделью и PostgreSQL.
+Код разделён по Clean Architecture. Слой `application` определяет, как
+HTTP-обработчик вызывает сценарий и какие операции сценарий может выполнить с данными.
 
-```text
-src/locate/
-  bootstrap.py                 # create_app: сборка приложения
-  domain/                      # роли, учётные записи, токены, вещи, заявки и выдачи
-  infrastructure/database.py   # подключение SQLAlchemy к PostgreSQL
-  presentation/api/
-    routes.py                  # HTTP-маршруты
-    schemas.py                 # Pydantic-схемы ответов
-tests/api/test_health.py        # проверка HTTP-контракта
-tests/domain/                  # роли и переходы состояний заявки и вещи
-```
+| Где в `src/locate` | За что отвечает |
+| --- | --- |
+| [domain](src/locate/domain) | Модели и предметные правила. Например, `Claim.approve()` проверяет, что заявка ещё ожидает решения. |
+| [application/use_cases](src/locate/application/use_cases) | Входной контракт сценария. Определяет аргументы и результат `execute`, а также ошибки, которые обрабатывает вызывающая сторона. |
+| [application/interactors](src/locate/application/interactors) | Реализации UseCase. Интерактор выполняет один сценарий, применяет предметные правила и вызывает нужные ему порты. |
+| [application/outbound_ports](src/locate/application/outbound_ports) | Интерфейсы репозиториев. Описывают, какие операции с данными нужны интерактору. |
+| [infrastructure](src/locate/infrastructure) | Подключение SQLAlchemy, реализации портов для PostgreSQL, SQL-запросы и транзакции. |
+| [presentation/api](src/locate/presentation/api) | Маршруты FastAPI и схемы Pydantic. Обработчик проверяет формат запроса, вызывает UseCase и переводит результат или ошибку в HTTP-ответ. |
+| [bootstrap.py](src/locate/bootstrap.py) | Фабрика `create_app` передаёт репозиторий в интерактор, а интерактор - в роутер. |
 
-Uvicorn вызывает `create_app`, фабрика подключает маршруты, обработчик `/health`
-возвращает ответ по схеме `HealthResponse`. Этот маршрут не читает данные и
-не требует предметного сценария или репозитория.
+Внутри `domain` и `application` используем обычные Python-типы. HTTP-схемы
+Pydantic остаются в `presentation/api`, сессии SQLAlchemy - в инфраструктуре.
+Технический маршрут `GET /health` возвращает `HealthResponse` без обращения к БД.
 
-HTTP-обработчик регистрации вызывает `RegisterUserUseCase` из `application/use_cases`.
-Его реализует `RegisterUserInteractor` из `application/interactors`. Интерактор сохраняет
-пользователя через `UserRepository` из `application/outbound_ports`. Фабрика `create_app`
-передаёт ему реализацию `PostgresUserRepository` из слоя `infrastructure`.
+### Как проходит регистрация
 
-| Слой | Содержание | Разрешённые зависимости внутри проекта |
-| --- | --- | --- |
-| `domain` | Вещи, заявки, выдачи и предметные правила | Нет |
-| `application` | Сценарии, политика доступа, DTO и порты хранилища | `domain` |
-| `infrastructure` | PostgreSQL, SQLAlchemy, реализация портов и транзакций | `application`, `domain` |
-| `presentation` | HTTP-маршруты и Pydantic-схемы | `application` |
-| `bootstrap` | Создание конкретных зависимостей и передача их сценариям | Внешние и внутренние слои |
+1. Обработчик `POST /auth/register` проверяет JSON и передаёт логин и пароль
+   в `RegisterUserUseCase.execute(login, password)`.
+2. `RegisterUserInteractor` хеширует пароль, назначает роль `applicant`
+   и вызывает `UserRepository.create_user`.
+3. `PostgresUserRepository` записывает пользователя в транзакции. При успехе
+   интерактор возвращает ID, и обработчик отвечает `201`. Если логин занят,
+   репозиторий возвращает `None`, интерактор поднимает `LoginAlreadyExists`,
+   а обработчик отвечает `409`.
 
-Для предметных объектов и DTO используем обычные Python-типы. Внутренние слои не
-импортируют FastAPI, Pydantic или SQLAlchemy; ORM-модели не попадают прямо в ответ.
-Права проверяет сценарий по установленной сервером личности, роли и владельцу
-записи. HTTP-слой отвечает за формат запроса и преобразование результата.
-
-Следующий шаг - чтение открытого каталога из локального PostgreSQL через сценарий
-и порт репозитория. Защищённые операции добавляются после аутентификации.
-Для синхронной работы с БД планируются обработчики `def` и отдельная Session
-на операцию; выдача потребует транзакции и защиты от конкурирующих изменений в БД.
-CLI и размещение в Yandex Cloud не нужны для запуска этой версии.
+Для нового предметного маршрута определяем UseCase и его Interactor. Если сценарию
+нужна БД, описываем операцию в `outbound_ports`, реализуем её в `infrastructure`
+и связываем зависимости в `create_app`. Для защищённых маршрутов сервер определяет
+пользователя по токену, а интерактор проверяет его роль и право на конкретный объект.
 
 ### Общий контракт для ЕК3
 
