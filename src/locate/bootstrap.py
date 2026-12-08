@@ -3,6 +3,7 @@
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from argon2 import PasswordHasher
 from argon2.profiles import RFC_9106_LOW_MEMORY
@@ -10,9 +11,14 @@ from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
 from locate import __version__
+from locate.application.interactors.issue_token import IssueTokenInteractor
 from locate.application.interactors.register_user import RegisterUserInteractor
+from locate.application.interactors.resolve_current_user import ResolveCurrentUserInteractor
 from locate.infrastructure.database import DATABASE_URL_VARIABLE, create_database_engine
+from locate.infrastructure.password_verifier import PasswordVerifier
+from locate.infrastructure.postgres_access_token_repository import PostgresAccessTokenRepository
 from locate.infrastructure.postgres_user_repository import PostgresUserRepository
+from locate.presentation.api.login import login_router
 from locate.presentation.api.registration import registration_router
 from locate.presentation.api.routes import router
 
@@ -32,12 +38,21 @@ def create_app() -> FastAPI:
                 engine.dispose()
 
     registration = None
+    issue_token = None
+    resolve_current_user = None
     if engine is not None:
-        user_repository = PostgresUserRepository(sessionmaker(engine))
+        sessions = sessionmaker(engine)
+        user_repository = PostgresUserRepository(sessions)
+        tokens = PostgresAccessTokenRepository(sessions)
         hasher = PasswordHasher.from_parameters(RFC_9106_LOW_MEMORY)
         registration = RegisterUserInteractor(user_repository, hasher.hash)
+        verify_password = PasswordVerifier(hasher).matches
+        issue_token = IssueTokenInteractor(user_repository, tokens, verify_password)
+        resolve_current_user = ResolveCurrentUserInteractor(tokens, lambda: datetime.now(UTC))
 
     app = FastAPI(title=_API_TITLE, version=__version__, lifespan=lifespan)
+    app.state.resolve_current_user = resolve_current_user
     app.include_router(router)
     app.include_router(registration_router(registration))
+    app.include_router(login_router(issue_token))
     return app

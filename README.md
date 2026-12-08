@@ -3,8 +3,8 @@
 REST API бюро находок: сотрудник регистрирует вещь, пользователь подаёт заявку,
 ответственный сотрудник принимает решение и оформляет выдачу.
 
-Работают `GET /health` для проверки сервиса и `POST /auth/register` для
-регистрации заявителя. Учётные записи хранятся в PostgreSQL.
+Работают `GET /health`, регистрация заявителя (`POST /auth/register`) и вход
+(`POST /auth/get_token`). Учётные записи и хеши токенов хранятся в PostgreSQL.
 
 Документы: [паспорт проекта](PROJECT.md),
 [требования безопасности](SECURITY_REQUIREMENTS.md),
@@ -81,6 +81,18 @@ LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgr
 Сервер создаёт заявителя и возвращает `201` с его ID, например `{"id":1}`.
 Повтор с тем же логином возвращает `409`, ошибка в полях - `422`.
 Формат логина и пароля описан в [D-01](SECURITY_DECISIONS.md#регистрация-и-вход).
+
+## Вход и текущий пользователь
+
+`POST /auth/get_token` принимает `login` и `password` в JSON. При успехе ответ
+`200` содержит `access_token` и `expires_at` в UTC. Токен действует 48 часов.
+Неверный логин или пароль возвращает `401`.
+
+Для маршрутов M3 импортируй `CurrentUser` из `locate.presentation.api.current_user`
+и добавь параметр `current_user: CurrentUser` в обработчик. Зависимость читает
+`Authorization: Bearer <access_token>` и получает из БД `current_user.id` и
+`current_user.role`. При отсутствующем или недействительном токене маршрут вернёт
+`401`. Сценарий M3 проверяет роль `UserRole.RESPONSIBLE_STAFF`.
 
 ## Проверки
 

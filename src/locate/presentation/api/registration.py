@@ -4,10 +4,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from locate.application.use_cases.register_user import LoginAlreadyExists, RegisterUserUseCase
+from locate.presentation.api.credentials import CredentialError, LoginName
 from locate.presentation.api.credentials_route import CredentialsRoute
 
 _REGISTER_PATH = "/auth/register"
-_LOGIN_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
 _LOGIN_TAKEN = "Логин уже занят"
 _DATABASE_UNAVAILABLE = "Регистрация временно недоступна"
 _BLANK_PASSWORD = "Пароль не может состоять только из пробелов"
@@ -16,7 +16,7 @@ _BLANK_PASSWORD = "Пароль не может состоять только и
 class RegistrationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    login: str = Field(min_length=3, max_length=64, pattern=_LOGIN_PATTERN)
+    login: LoginName
     password: SecretStr = Field(min_length=15, max_length=128)
 
     @field_validator("password")
@@ -33,14 +33,10 @@ class RegistrationResponse(BaseModel):
     id: int
 
 
-class RegistrationError(BaseModel):
-    detail: str
-
-
 def registration_router(registration: RegisterUserUseCase | None) -> APIRouter:
     router = APIRouter(route_class=CredentialsRoute)
     errors = {
-        status: {"model": RegistrationError}
+        status: {"model": CredentialError}
         for status in (
             HTTPStatus.CONFLICT,
             HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
