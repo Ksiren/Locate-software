@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
 from locate import __version__
+from locate.application.interactors.edit_claim import EditClaimInteractor
 from locate.application.interactors.get_claim import GetClaimInteractor
 from locate.application.interactors.issue_token import IssueTokenInteractor
 from locate.application.interactors.list_claims import ListClaimsInteractor
@@ -30,6 +31,7 @@ from locate.infrastructure.postgresql.repositories.claims import PostgresClaimRe
 from locate.infrastructure.postgresql.repositories.users import PostgresUserRepository
 from locate.infrastructure.security.password_verifier import PasswordVerifier
 from locate.presentation.api.claim_details import claim_details_router
+from locate.presentation.api.claim_edit import claim_edit_router
 from locate.presentation.api.claim_list import claim_list_router
 from locate.presentation.api.claim_submission import claim_submission_router
 from locate.presentation.api.login import login_router
@@ -57,6 +59,7 @@ def create_app() -> FastAPI:
     resolve_current_user = None
     revoke_token = None
     submit_claim = None
+    edit_claim = None
     get_claim = None
     list_claims = None
     if engine is not None:
@@ -69,7 +72,9 @@ def create_app() -> FastAPI:
         issue_token = IssueTokenInteractor(user_repository, tokens, verify_password)
         resolve_current_user = ResolveCurrentUserInteractor(tokens, lambda: datetime.now(UTC))
         revoke_token = RevokeTokenInteractor(tokens)
-        submit_claim = SubmitClaimInteractor(PostgresClaimRepository(sessions))
+        claim_repository = PostgresClaimRepository(sessions)
+        submit_claim = SubmitClaimInteractor(claim_repository)
+        edit_claim = EditClaimInteractor(claim_repository)
         claim_reader = PostgresClaimReader(sessions)
         get_claim = GetClaimInteractor(claim_reader)
         list_claims = ListClaimsInteractor(claim_reader)
@@ -81,6 +86,7 @@ def create_app() -> FastAPI:
     app.include_router(login_router(issue_token))
     app.include_router(token_revocation_router(revoke_token))
     app.include_router(claim_submission_router(submit_claim))
+    app.include_router(claim_edit_router(edit_claim))
     app.include_router(claim_details_router(get_claim))
     app.include_router(claim_list_router(list_claims))
     return app

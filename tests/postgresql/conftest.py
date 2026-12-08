@@ -1,13 +1,14 @@
 import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from time import monotonic, sleep
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Connection, Engine, text
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from locate.bootstrap import create_app
@@ -91,6 +92,25 @@ def register_applicant(identity_client: TestClient) -> Callable[[str], tuple[int
 @pytest.fixture
 def applicant(register_applicant) -> tuple[int, dict[str, str]]:
     return register_applicant("reader")
+
+
+@pytest.fixture
+def wait_for_blocked_request(registration_database: Engine) -> Callable[[int], None]:
+    waiting = text(
+        "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted "
+        "AND :writer_pid = ANY(pg_blocking_pids(pid)))"
+    )
+
+    def wait(writer_pid: int) -> None:
+        deadline = monotonic() + 5
+        with registration_database.connect() as observer:
+            while monotonic() < deadline:
+                if observer.scalar(waiting, {"writer_pid": writer_pid}):
+                    return
+                sleep(0.01)
+        pytest.fail("Запрос не дождался блокировки строки")
+
+    return wait
 
 
 @pytest.fixture

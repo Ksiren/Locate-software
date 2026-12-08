@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor
-from time import monotonic, sleep
 
 import pytest
 from fastapi.testclient import TestClient
@@ -111,20 +110,6 @@ def test_invalid_fields_do_not_create_claim(
     assert claim_count(registration_database) == 0
 
 
-def wait_for_item_lock(database: Engine, writer_pid: int) -> None:
-    waiting = text(
-        "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted "
-        "AND :writer_pid = ANY(pg_blocking_pids(pid)))"
-    )
-    deadline = monotonic() + 5
-    with database.connect() as observer:
-        while monotonic() < deadline:
-            if observer.scalar(waiting, {"writer_pid": writer_pid}):
-                return
-            sleep(0.01)
-    pytest.fail("Подача заявки не дождалась блокировки вещи")
-
-
 @pytest.mark.parametrize("commit_issuance", [True, False])
 def test_submit_waits_for_item_status_change(
     identity_client: TestClient,
@@ -132,6 +117,7 @@ def test_submit_waits_for_item_status_change(
     applicant: tuple,
     submission: dict,
     commit_issuance: bool,
+    wait_for_blocked_request,
 ) -> None:
     _, headers = applicant
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -142,7 +128,7 @@ def test_submit_waits_for_item_status_change(
                 {"id": submission["item_id"]},
             )
             future = pool.submit(identity_client.post, _CLAIMS, headers=headers, json=submission)
-            wait_for_item_lock(registration_database, writer_pid)
+            wait_for_blocked_request(writer_pid)
             if commit_issuance:
                 writer.commit()
             else:

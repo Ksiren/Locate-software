@@ -13,6 +13,15 @@ class ClaimStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class ClaimAlreadyDecided(ValueError):
+    pass
+
+
+def require_pending_claim(status: ClaimStatus) -> None:
+    if status != ClaimStatus.PENDING:
+        raise ClaimAlreadyDecided(_CLAIM_ALREADY_DECIDED)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Claim:
     id: int
@@ -31,13 +40,9 @@ class Claim:
             raise ValueError(_UNEXPECTED_REJECTION_REASON)
 
     def approve(self) -> Self:
-        self._require_pending()
+        require_pending_claim(self.status)
         return replace(self, status=ClaimStatus.APPROVED)
 
     def reject(self, reason: str) -> Self:
-        self._require_pending()
+        require_pending_claim(self.status)
         return replace(self, status=ClaimStatus.REJECTED, rejection_reason=reason)
-
-    def _require_pending(self) -> None:
-        if self.status != ClaimStatus.PENDING:
-            raise ValueError(_CLAIM_ALREADY_DECIDED)
