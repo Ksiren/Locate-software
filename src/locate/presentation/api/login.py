@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from locate.application.use_cases.issue_token import IssuedToken, IssueTokenUseCase
 from locate.presentation.api.credentials import CredentialError, LoginName
-from locate.presentation.api.credentials_route import CredentialsRoute
+from locate.presentation.api.json_body_route import JsonBodyRoute
 
 
 class LoginRequest(BaseModel):
@@ -16,7 +16,7 @@ class LoginRequest(BaseModel):
 
 
 def login_router(issue_token: IssueTokenUseCase | None) -> APIRouter:
-    router = APIRouter(route_class=CredentialsRoute)
+    router = APIRouter(route_class=JsonBodyRoute)
     errors = {status: {"model": CredentialError} for status in (401, 415, 422, 503)}
 
     @router.post("/auth/get_token", responses=errors)

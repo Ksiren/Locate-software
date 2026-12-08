@@ -4,8 +4,8 @@ REST API бюро находок: сотрудник регистрирует в
 ответственный сотрудник принимает решение и оформляет выдачу.
 
 Работают `GET /health`, регистрация заявителя (`POST /auth/register`), вход
-(`POST /auth/get_token`) и отзыв токена (`POST /auth/revoke`). Учётные записи
-и хеши токенов хранятся в PostgreSQL.
+(`POST /auth/get_token`), отзыв токена (`POST /auth/revoke`) и подача заявки
+на вещь (`POST /claims`). Данные хранятся в PostgreSQL.
 
 Документы: [паспорт проекта](PROJECT.md),
 [требования безопасности](SECURITY_REQUIREMENTS.md),
@@ -66,7 +66,7 @@ python -m alembic current
 `upgrade head` сохраняет данные. На пустой базе миграция создаёт пять предметных
 таблиц и таблицу Alembic с номером версии.
 
-Чтобы проверить миграцию и регистрацию на PostgreSQL, укажи тестовую базу:
+Чтобы проверить миграцию и сценарии API на PostgreSQL, укажи тестовую базу:
 
 ```bash
 LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgresql
@@ -100,6 +100,20 @@ LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgr
 с этим токеном получит `401`. Другие токены пользователя продолжают работать.
 Повторный отзыв, отзыв неизвестного токена корректного формата и отзыв просроченного
 токена также возвращают `204`. При отсутствующем или неверном заголовке ответ - `401`.
+
+## Подача заявки
+
+Отправь `POST /claims` с токеном заявителя в `Authorization: Bearer <access_token>`
+и тремя полями в JSON.
+
+```json
+{"item_id": 12, "applicant_details": "Анна, группа 247", "ownership_evidence": "На ремешке мои инициалы"}
+```
+
+Сервер берёт автора из `CurrentUser` и возвращает `201`, например `{"id": 7, "status": "pending"}`.
+Вещь остаётся на хранении и может получить другие заявки. Для такого запроса без действующего
+токена ответ - `401`, для сотрудника - `403`, для отсутствующей вещи - `404`, для уже выданной - `409`.
+При лишних полях, в том числе `author_id` или `status`, запрос отклоняется с `422`.
 
 ## Проверки
 
@@ -143,11 +157,13 @@ HTTP-обработчик вызывает сценарий и какие опе
 
 | Где в `src/locate` | За что отвечает |
 | --- | --- |
-| [domain](src/locate/domain) | Модели и предметные правила. Например, `Claim.approve()` проверяет, что заявка ещё ожидает решения. |
+| [domain](src/locate/domain) | Модели и предметные правила. Например, новая заявка `ClaimSubmission` получает статус `pending`, а `Claim.approve()` проверяет, что заявка ожидает решения. |
 | [application/use_cases](src/locate/application/use_cases) | Входной контракт сценария. Определяет аргументы и результат `execute`, а также ошибки, которые обрабатывает вызывающая сторона. |
 | [application/interactors](src/locate/application/interactors) | Реализации UseCase. Интерактор выполняет один сценарий, применяет предметные правила и вызывает нужные ему порты. |
 | [application/outbound_ports](src/locate/application/outbound_ports) | Интерфейсы репозиториев. Описывают, какие операции с данными нужны интерактору. |
-| [infrastructure](src/locate/infrastructure) | Подключение SQLAlchemy, реализации портов для PostgreSQL, SQL-запросы и транзакции. |
+| [infrastructure/postgresql/connection.py](src/locate/infrastructure/postgresql/connection.py) | Подключение SQLAlchemy к PostgreSQL. |
+| [infrastructure/postgresql/repositories](src/locate/infrastructure/postgresql/repositories) | Реализации портов для пользователей, токенов и заявок. Здесь выполняются SQL-запросы и транзакции. |
+| [infrastructure/security](src/locate/infrastructure/security) | Проверка пароля по хешу Argon2id. |
 | [presentation/api](src/locate/presentation/api) | Маршруты FastAPI и схемы Pydantic. Обработчик проверяет формат запроса, вызывает UseCase и переводит результат или ошибку в HTTP-ответ. |
 | [bootstrap.py](src/locate/bootstrap.py) | Фабрика `create_app` передаёт репозиторий в интерактор, а интерактор - в роутер. |
 

@@ -9,7 +9,9 @@ from sqlalchemy.orm import sessionmaker
 
 from locate.application.interactors.resolve_current_user import ResolveCurrentUserInteractor
 from locate.domain.user import UserRole
-from locate.infrastructure.postgres_access_token_repository import PostgresAccessTokenRepository
+from locate.infrastructure.postgresql.repositories.access_tokens import (
+    PostgresAccessTokenRepository,
+)
 
 _LOGIN = "/auth/get_token"
 _PROTECTED = "/test/identity"
