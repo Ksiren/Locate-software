@@ -3,7 +3,7 @@ from http import HTTPStatus
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-from locate.application.registration import LoginAlreadyExists, RegisterUser
+from locate.application.use_cases.register_user import LoginAlreadyExists, RegisterUserUseCase
 from locate.presentation.api.credentials_route import CredentialsRoute
 
 _REGISTER_PATH = "/auth/register"
@@ -37,7 +37,7 @@ class RegistrationError(BaseModel):
     detail: str
 
 
-def registration_router(registration: RegisterUser | None) -> APIRouter:
+def registration_router(registration: RegisterUserUseCase | None) -> APIRouter:
     router = APIRouter(route_class=CredentialsRoute)
     errors = {
         status: {"model": RegistrationError}

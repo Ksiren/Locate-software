@@ -1,6 +1,7 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+from locate.application.outbound_ports.user_repository import UserRepository
 from locate.domain.user import UserRole
 
 _INSERT_USER = text(
@@ -9,7 +10,7 @@ _INSERT_USER = text(
 )
 
 
-class PostgresUsers:
+class PostgresUserRepository(UserRepository):
     def __init__(self, sessions: sessionmaker[Session]) -> None:
         self._sessions = sessions
 

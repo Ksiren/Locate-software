@@ -136,7 +136,10 @@ Uvicorn вызывает `create_app`, фабрика подключает ма�
 возвращает ответ по схеме `HealthResponse`. Этот маршрут не читает данные и
 не требует предметного сценария или репозитория.
 
-Сценарии приложения обращаются к хранилищу через порты.
+HTTP-обработчик регистрации вызывает `RegisterUserUseCase` из `application/use_cases`.
+Его реализует `RegisterUserInteractor` из `application/interactors`. Интерактор сохраняет
+пользователя через `UserRepository` из `application/outbound_ports`. Фабрика `create_app`
+передаёт ему реализацию `PostgresUserRepository` из слоя `infrastructure`.
 
 | Слой | Содержание | Разрешённые зависимости внутри проекта |
 | --- | --- | --- |
