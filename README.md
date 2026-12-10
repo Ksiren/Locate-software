@@ -5,7 +5,8 @@ REST API бюро находок: сотрудник регистрирует в
 
 Работают `GET /health`, регистрация заявителя (`POST /auth/register`), вход
 (`POST /auth/get_token`), отзыв токена (`POST /auth/revoke`), подача заявки
-(`POST /claims`), чтение и правка по ID (`GET` и `PATCH /claims/{claim_id}`), список с поиском (`GET /claims`).
+(`POST /claims`), чтение и правка по ID (`GET` и `PATCH /claims/{claim_id}`), список с поиском (`GET /claims`),
+[рассмотрение, решение и выдача вещи](docs/REVIEW_ISSUANCE.md).
 Данные хранятся в PostgreSQL.
 
 Документы: [паспорт проекта](PROJECT.md),

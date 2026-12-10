@@ -17,6 +17,11 @@ from locate.application.interactors.issue_token import IssueTokenInteractor
 from locate.application.interactors.list_claims import ListClaimsInteractor
 from locate.application.interactors.register_user import RegisterUserInteractor
 from locate.application.interactors.resolve_current_user import ResolveCurrentUserInteractor
+from locate.application.interactors.review import (
+    DecideClaimInteractor,
+    IssueItemInteractor,
+    ReviewClaimInteractor,
+)
 from locate.application.interactors.revoke_token import RevokeTokenInteractor
 from locate.application.interactors.submit_claim import SubmitClaimInteractor
 from locate.infrastructure.postgresql.connection import (
@@ -28,6 +33,7 @@ from locate.infrastructure.postgresql.repositories.access_tokens import (
 )
 from locate.infrastructure.postgresql.repositories.claim_reader import PostgresClaimReader
 from locate.infrastructure.postgresql.repositories.claims import PostgresClaimRepository
+from locate.infrastructure.postgresql.repositories.review_store import PostgresReviewStore
 from locate.infrastructure.postgresql.repositories.users import PostgresUserRepository
 from locate.infrastructure.security.password_verifier import PasswordVerifier
 from locate.presentation.api.claim_details import claim_details_router
@@ -36,6 +42,7 @@ from locate.presentation.api.claim_list import claim_list_router
 from locate.presentation.api.claim_submission import claim_submission_router
 from locate.presentation.api.login import login_router
 from locate.presentation.api.registration import registration_router
+from locate.presentation.api.review_routes import create_review_router
 from locate.presentation.api.routes import router
 from locate.presentation.api.token_revocation import token_revocation_router
 
@@ -89,4 +96,13 @@ def create_app() -> FastAPI:
     app.include_router(claim_edit_router(edit_claim))
     app.include_router(claim_details_router(get_claim))
     app.include_router(claim_list_router(list_claims))
+    if engine is not None:
+        review_store = PostgresReviewStore(engine)
+        app.include_router(
+            create_review_router(
+                ReviewClaimInteractor(review_store),
+                DecideClaimInteractor(review_store),
+                IssueItemInteractor(review_store),
+            )
+        )
     return app
