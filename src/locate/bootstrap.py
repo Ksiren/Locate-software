@@ -69,6 +69,7 @@ def create_app() -> FastAPI:
     edit_claim = None
     get_claim = None
     list_claims = None
+    review_store = None
     if engine is not None:
         sessions = sessionmaker(engine)
         user_repository = PostgresUserRepository(sessions)
@@ -85,6 +86,7 @@ def create_app() -> FastAPI:
         claim_reader = PostgresClaimReader(sessions)
         get_claim = GetClaimInteractor(claim_reader)
         list_claims = ListClaimsInteractor(claim_reader)
+        review_store = PostgresReviewStore(sessions)
 
     app = FastAPI(title=_API_TITLE, version=__version__, lifespan=lifespan)
     app.state.resolve_current_user = resolve_current_user
@@ -96,8 +98,7 @@ def create_app() -> FastAPI:
     app.include_router(claim_edit_router(edit_claim))
     app.include_router(claim_details_router(get_claim))
     app.include_router(claim_list_router(list_claims))
-    if engine is not None:
-        review_store = PostgresReviewStore(engine)
+    if review_store is not None:
         app.include_router(
             create_review_router(
                 ReviewClaimInteractor(review_store),
