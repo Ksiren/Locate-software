@@ -1,14 +1,14 @@
 # Вклад участников
 
-## M1 1
+## M1 - Егор Колобаев (lroofer)
 
 | Результат | Вклад | Проверяемый след |
 | --- | --- | --- |
-| SR / T / D / код / другой полученный результат | Что конкретно сделал участник | Прямая ссылка на раздел, файл, commit или PR |
-|3 SR | Проверка авторизации на сервере |( [security_requirements](SECURITY_REQUIREMENTS.md)|
-| пункты 1, 2, 4 | |[Project](/PROJECT.md) |
-| Подготовил архитектуру проекта | |  |
-| Реализация HealthChek| | [test_health](/tests/api/test_health.py) |
+| Паспорт и запуск (ЕК1) | Подготовил разделы 1, 2 и 4 паспорта и основу API с проверкой запуска. | [Паспорт](PROJECT.md), [тест /health](tests/api/test_health.py) |
+| Архитектура | Предложил общее ядро для трёх частей сервиса. На ревью задал границу между UseCase, Interactor и портами хранилища, уточнил размещение доменных моделей и адаптеров PostgreSQL. | [Архитектура](README.md#архитектура), [регистрация, PR №10](https://github.com/Ksiren/Locate-software/pull/10), [подача заявки, PR №13](https://github.com/Ksiren/Locate-software/pull/13) |
+| T-01 → SR-01 → D-01 | Задал общий способ получать пользователя для защищённых маршрутов. Довёл до main вход и отзыв токена, чтение заявок по ID, список и поиск с проверкой роли и автора. | [CurrentUser, PR №11](https://github.com/Ksiren/Locate-software/pull/11), [отзыв, PR №12](https://github.com/Ksiren/Locate-software/pull/12), [проверки SR-01](docs/EK3_EVIDENCE.md#sr-01) |
+| T-02 → SR-02 → D-01 | Определил границу правки: автор меняет сведения заявителя и подтверждение владения только в статусе `pending`. Провёл изменение через отдельный PR с проверками сохранённых значений и конкурентного решения. | [Правка заявки, PR №16](https://github.com/Ksiren/Locate-software/pull/16), [результаты SR-02](docs/EK3_EVIDENCE.md#sr-02) |
+| Автоматические проверки | Включил сборку, миграцию пустой PostgreSQL и интеграционные тесты в CI. Добавил SAST для приложения и миграций, сохранение SARIF для проверяемого SHA. | [CI, PR №9](https://github.com/Ksiren/Locate-software/pull/9), [SAST, PR №17](https://github.com/Ksiren/Locate-software/pull/17), [прогон на main](https://github.com/Ksiren/Locate-software/actions/runs/48629578680) |
 
 ## M2 i
 
