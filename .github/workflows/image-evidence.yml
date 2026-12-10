@@ -27,7 +27,7 @@ jobs:
           docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image" .
           docker run --detach --rm --name locate-image-test -p 127.0.0.1:18080:8000 "$image"
           trap 'docker logs locate-image-test || true; docker stop locate-image-test || true' EXIT
-          curl --retry 8 --retry-connrefused --retry-delay 1 --max-time 3 --fail \
+          curl --silent --show-error --retry 25 --retry-all-errors --retry-delay 1 --max-time 3 --fail \
             http://127.0.0.1:18080/health
           docker image inspect --format 'source={{index .Config.Labels "org.opencontainers.image.revision"}} image_id={{.Id}}' \
             "$image" > "$RUNNER_TEMP/image-evidence/image-id.txt"
