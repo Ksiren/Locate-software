@@ -12,4 +12,5 @@ def _validate_text(value: str) -> str:
 
 
 ClaimId = Annotated[int, Path(gt=0, le=2**63 - 1)]
-ClaimText = Annotated[str, AfterValidator(_validate_text)]
+RequiredText = Annotated[str, AfterValidator(_validate_text)]
+ClaimText = RequiredText
