@@ -1,0 +1,4 @@
+collecting ... collected 123 items
+tests/postgresql/test_item_catalog.py::test_hidden_features_across_catalog_claim_and_review PASSED [ 57%]
+tests/postgresql/test_item_catalog.py::test_only_desk_can_write_and_invalid_edit_is_atomic PASSED [ 58%]
+============================= 123 passed in 13.36s =============================
