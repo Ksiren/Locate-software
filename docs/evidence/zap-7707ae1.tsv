@@ -1,0 +1,17 @@
+id	messageId	pluginId	risk	confidence	name	method	url
+0	4	10111	Informational	Low	Authentication Request Identified	POST	http://127.0.0.1:18137/auth/get_token
+1	4	10021	Low	Medium	X-Content-Type-Options Header Missing	POST	http://127.0.0.1:18137/auth/get_token
+2	1	10021	Low	Medium	X-Content-Type-Options Header Missing	POST	http://127.0.0.1:18137/auth/register
+3	6	10111	Informational	Low	Authentication Request Identified	POST	http://127.0.0.1:18137/auth/get_token
+6	8	10111	Informational	Low	Authentication Request Identified	POST	http://127.0.0.1:18137/auth/get_token
+9	10	10111	Informational	Low	Authentication Request Identified	POST	http://127.0.0.1:18137/auth/get_token
+12	8	10112	Informational	High	Session Management Response Identified	POST	http://127.0.0.1:18137/auth/get_token
+13	12	10021	Low	Medium	X-Content-Type-Options Header Missing	GET	http://127.0.0.1:18137/items/1
+14	11	10021	Low	Medium	X-Content-Type-Options Header Missing	POST	http://127.0.0.1:18137/items
+16	14	10021	Low	Medium	X-Content-Type-Options Header Missing	GET	http://127.0.0.1:18137/items?q=demo-inside-case
+17	15	10021	Low	Medium	X-Content-Type-Options Header Missing	POST	http://127.0.0.1:18137/claims
+19	16	10021	Low	Medium	X-Content-Type-Options Header Missing	GET	http://127.0.0.1:18137/claims/1
+20	18	10021	Low	Medium	X-Content-Type-Options Header Missing	GET	http://127.0.0.1:18137/claims?q=Demo
+23	25	10021	Low	Medium	X-Content-Type-Options Header Missing	POST	http://127.0.0.1:18137/claims/1/decision
+24	24	10021	Low	Medium	X-Content-Type-Options Header Missing	GET	http://127.0.0.1:18137/claims/1/review
+25	27	10021	Low	Medium	X-Content-Type-Options Header Missing	POST	http://127.0.0.1:18137/items/1/issuances

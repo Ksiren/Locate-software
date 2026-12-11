@@ -2,6 +2,8 @@
 
 | Проверенная версия | Стенд и результат |
 | --- | --- |
+| `7707ae1f944fc5b0868c8b57026ff55e6ad62578`, кандидат после PR №23 | Python 3.15.3, PostgreSQL 19.0: миграции, 123 теста прошли, одно предупреждение pytest. Ruff SAST - 0, pip-audit - 0 из 35 зависимостей, Gitleaks - 0 по истории SHA. [Журнал](https://github.com/Ksiren/Locate-software/actions/runs/48772204761/job/149938938196) · [SARIF](https://github.com/Ksiren/Locate-software/actions/runs/48772204761/artifacts/16516692274) · [SCA и секреты](https://github.com/Ksiren/Locate-software/actions/runs/48772204761/artifacts/16517518111) |
+| Тот же SHA, образ и запущенный API | Образ запущен на loopback, сохранены Trivy и CycloneDX. Для тех же исходников отдельно записаны 25 HTTP-запросов через пассивный ZAP с четырьмя учётными записями. [Образ и SBOM](https://github.com/Ksiren/Locate-software/actions/runs/48772204812/artifacts/16516103052) · [Конфигурация DAST и отчёт](DAST.md) |
 | `d7e1541deb540166a3ae27aeed1f4cb52028b0bd`, main после PR №18 | В GitHub Actions прошли миграции, тесты с PostgreSQL 18.6 и Ruff SAST на Python 3.14.6. [Журнал тестов](https://github.com/Ksiren/Locate-software/actions/runs/48629578680/job/149449518871#step:7:1) · [SARIF](https://github.com/Ksiren/Locate-software/actions/runs/48629578680/artifacts/16447565868) |
 | `4528cca072bf99d2a062d4f30d5306a10d76859d`, локальный коммит каталога поверх `d7e1541` | 123 теста прошли на macOS с PostgreSQL 18.6. В эту версию входят открытый каталог и обновления зависимостей. [Выдержка из прогона](evidence/pytest-4528cca.txt) |
 
@@ -49,4 +51,4 @@
 pip-audit --strict --disable-pip --no-deps -r requirements.lock -f json -o sca.json
 ```
 
-Для решения о выпуске остаётся выбрать общий SHA с каталогом и образом, привязать к нему результаты CI, проверки секретов, сканирования образа и SBOM, сохранить результат аутентифицированного DAST. Аудит Python-пакетов и проверки прав через TestClient покрывают только свои области.
+Тесты SR-01–06 из предыдущих сборок входят в полный прогон на `7707ae1`. Результаты для кандидата собраны в таблице в начале документа. [Реестр находок](FINDINGS.md) · [Решение о выпуске](RELEASE_DECISION.md)
