@@ -23,7 +23,7 @@ REST API бюро находок: сотрудник регистрирует в
 ## Локальный запуск
 
 Нужны Python 3.12 или новее, pip и curl. Команды выполняются из корня
-репозитория. Установка, запуск и проверки выполнены на macOS с Python 3.14.6.
+репозитория. Установка и тесты проверены на macOS с Python 3.12.16 и 3.15.3.
 Для установки зависимостей нужен доступ к PyPI;
 для `GET /health` база не нужна.
 
@@ -32,7 +32,7 @@ REST API бюро находок: сотрудник регистрирует в
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -c requirements.lock -e ".[dev]"
+python -m pip install -c requirements.lock pip -e ".[dev]"
 python -m uvicorn locate.bootstrap:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
@@ -155,8 +155,8 @@ LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgr
 ## Проверки
 
 [GitHub Actions](.github/workflows/ci.yml) запускает проверки для PR в `main`,
-при отправке коммитов в `main` и тега `ek3`. На Python 3.14.6 CI собирает пакет,
-применяет миграции к пустой базе PostgreSQL 18.6 и запускает все тесты и Ruff.
+при отправке коммитов в `main` и тега `ek3`. На Python 3.15.3 CI собирает пакет,
+применяет миграции к пустой базе PostgreSQL 19.0 и запускает все тесты и Ruff.
 Параллельное задание `SAST` проверяет код приложения и миграций правилами безопасности
 Ruff (группа `S`, flake8-bandit). Версия Ruff закреплена в `requirements.lock`.
 
@@ -206,6 +206,8 @@ python -m ruff check --select S src migrations
 `git status --short` должен быть пустым. Прямые зависимости заданы в
 `pyproject.toml`; полный набор, включая транзитивные, зафиксирован в `requirements.lock`.
 При обновлении зависимостей нужно согласованно обновить оба файла и повторить проверки.
+Состав базового образа Debian закреплён по digest в `Dockerfile`. Версии системных
+пакетов, обновляемых поверх него, перечислены в `debian-packages.lock`.
 
 ## Архитектура
 

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==84.1.0"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -11,18 +11,18 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic==1.20.1",
     "argon2-cffi==25.1.0",
-    "fastapi==0.142.2",
-    "psycopg[binary]==3.3.9",
-    "pydantic==2.13.5",
-    "SQLAlchemy==2.0.59",
-    "uvicorn==0.54.0",
+    "fastapi==0.167.0",
+    "psycopg[binary]==3.3.10",
+    "pydantic==2.14.4",
+    "SQLAlchemy==2.1.10",
+    "uvicorn==0.56.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "httpx2==2.13.1",
-    "pytest==9.1.1",
-    "ruff==0.16.10",
+    "httpx2==2.18.1",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
 ]
 
 [tool.setuptools.dynamic]

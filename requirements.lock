@@ -1,38 +1,40 @@
-# Зафиксированные зависимости приложения и инструментов разработки.
-# Использовать как constraints: python -m pip install -c requirements.lock -e ".[dev]"
+# Зафиксированные зависимости приложения, сборки и инструментов разработки.
+# Установка: python -m pip install -c requirements.lock pip -e ".[dev]"
 alembic==1.20.1
-annotated-doc==0.0.5
+annotated-doc==0.0.7
 annotated-types==0.8.0
-anyio==4.15.1
+anyio==4.16.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 cffi==2.1.1
-click==8.5.0
-fastapi==0.142.2
-greenlet==3.5.6
+click==8.5.1
+colorama==0.4.6; sys_platform == "win32"
+fastapi==0.167.0
 h11==0.16.0
-httpcore2==2.13.1
-httpx2==2.13.1
-idna==3.20
-iniconfig==2.3.0
+httpcore2==2.18.1; sys_platform != "emscripten"
+httpx2==2.18.1
+httpx2-jsfetch==1.0; sys_platform == "emscripten"
+idna==3.22
+iniconfig==2.3.1
 Mako==1.4.3
 MarkupSafe==3.0.4
-opentelemetry-api==1.45.2
-packaging==26.3
-pluggy==1.6.0
-psycopg==3.3.9
-psycopg-binary==3.3.9
-pycparser==3.12
-pydantic==2.13.5
-pydantic_core==2.46.5
+opentelemetry-api==1.46.1
+packaging==26.4
+pip==26.3.1
+pluggy==1.7.0
+psycopg==3.3.10
+psycopg-binary==3.3.10; implementation_name != "pypy"
+pycparser==3.12; implementation_name != "PyPy"
+pydantic==2.14.4
+pydantic_core==2.50.5
 Pygments==2.21.0
-pytest==9.1.1
-ruff==0.16.10
-setuptools==84.1.0
-SQLAlchemy==2.0.59
-starlette==1.7.0
-truststore==0.10.4
-typing-inspection==0.4.4
+pytest==9.2.0
+ruff==0.17.7
+setuptools==84.2.1
+SQLAlchemy==2.1.10
+starlette==1.10.0
+truststore==0.10.5; sys_platform != "emscripten"
+typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6; sys_platform == "win32"
-uvicorn==0.54.0
+uvicorn==0.56.0
