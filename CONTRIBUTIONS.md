@@ -9,12 +9,16 @@
 | T-01 → SR-01 → D-01 | Задал общий способ получать пользователя для защищённых маршрутов. Довёл до main вход и отзыв токена, чтение заявок по ID, список и поиск с проверкой роли и автора. | [CurrentUser, PR №11](https://github.com/Ksiren/Locate-software/pull/11), [отзыв, PR №12](https://github.com/Ksiren/Locate-software/pull/12), [проверки SR-01](docs/EK3_EVIDENCE.md#sr-01) |
 | T-02 → SR-02 → D-01 | Определил границу правки: автор меняет сведения заявителя и подтверждение владения только в статусе `pending`. Провёл изменение через отдельный PR с проверками сохранённых значений и конкурентного решения. | [Правка заявки, PR №16](https://github.com/Ksiren/Locate-software/pull/16), [результаты SR-02](docs/EK3_EVIDENCE.md#sr-02) |
 | Автоматические проверки | Включил сборку, миграцию пустой PostgreSQL и интеграционные тесты в CI. Добавил SAST для приложения и миграций, сохранение SARIF для проверяемого SHA. | [CI, PR №9](https://github.com/Ksiren/Locate-software/pull/9), [SAST, PR №17](https://github.com/Ksiren/Locate-software/pull/17), [прогон на main](https://github.com/Ksiren/Locate-software/actions/runs/48629578680) |
+| Решение по образу для учебного стенда | M1 выбрал ограничение запуска проверенного образа и принял остаточный риск HIGH для тестовых данных. | [Обновление образа, PR №23](https://github.com/Ksiren/Locate-software/pull/23), [условия допуска](docs/RELEASE_DECISION.md) |
 
-## M2 i
+## M2 - AleKs Vas (Ksiren)
 
 | Результат | Вклад | Проверяемый след |
 | --- | --- | --- |
-| пункты 3, 5, 7 |  |[Project](/PROJECT.md)  |
+| Паспорт проекта (ЕК1) | Подготовка разделов 3, 5 и 7: данные, роли, источники. | [PR №1](https://github.com/Ksiren/Locate-software/pull/1), [правка раздела 7](https://github.com/Ksiren/Locate-software/commit/7838b125c40085373caa1806679b26f4ac4913ef) |
+| Проверка материалов ЕК3 | По подтверждению M1, M2 лично проверил материалы кандидата. | [Решение о выпуске](docs/RELEASE_DECISION.md#проверка-командой) |
+
+Каталог, тесты SR-03 и проверки зависимостей и секретов вошли в [коммит `59fb89a` за авторством lroofer](https://github.com/Ksiren/Locate-software/commit/59fb89a6a64178af3e4be2e23f0e454309b8ea43). PR №21 открыл и объединил Irek-dev. [PR №21](https://github.com/Ksiren/Locate-software/pull/21)
 
 ## M3 — Irek-dev
 
