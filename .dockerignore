@@ -1,5 +1,6 @@
 *
 !Dockerfile
+!debian-packages.lock
 !pyproject.toml
 !requirements.lock
 !README.md

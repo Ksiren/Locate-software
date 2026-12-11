@@ -88,14 +88,10 @@ def client(make_client: Callable[[], TestClient]) -> Iterator[TestClient]:
 def db_state(engine: Engine) -> tuple[str, list[tuple[int, int, int]]]:
     with engine.connect() as connection:
         status = connection.execute(text("SELECT status FROM items WHERE id = 1")).scalar_one()
-        records = (
-            connection.execute(
-                text("SELECT claim_id, recipient_id, issued_by_id FROM issuances WHERE item_id = 1")
-            )
-            .tuples()
-            .all()
+        records = connection.execute(
+            text("SELECT claim_id, recipient_id, issued_by_id FROM issuances WHERE item_id = 1")
         )
-        return status, records
+        return status, [tuple(record) for record in records]
 
 
 def test_review_returns_hidden_features_to_responsible_staff(client: TestClient) -> None:
