@@ -7,7 +7,11 @@ REST API бюро находок: сотрудник регистрирует в
 (`POST /auth/get_token`), отзыв токена (`POST /auth/revoke`), подача заявки
 (`POST /claims`), чтение и правка по ID (`GET` и `PATCH /claims/{claim_id}`), список с поиском (`GET /claims`),
 [рассмотрение, решение и выдача вещи](docs/REVIEW_ISSUANCE.md).
-Данные хранятся в PostgreSQL.
+Данные хранятся в PostgreSQL. `GET /items?q=часы` ищет по открытому описанию без учёта регистра.
+`GET /items/{item_id}` возвращает ту же публичную карточку. Сотрудник регистрации создаёт
+вещь через `POST /items` с полями `public_description`, `hidden_features`, `found_place`
+и `found_at` с часовым поясом. `PATCH /items/{item_id}` принимает любое непустое подмножество
+этих полей. Скрытые признаки доступны при [рассмотрении заявки](docs/REVIEW_ISSUANCE.md).
 
 Документы: [паспорт проекта](PROJECT.md),
 [требования безопасности](SECURITY_REQUIREMENTS.md),
@@ -155,6 +159,13 @@ LOCATE_TEST_DATABASE_URL="$LOCATE_DATABASE_URL" python -m pytest -q tests/postgr
 применяет миграции к пустой базе PostgreSQL 18.6 и запускает все тесты и Ruff.
 Параллельное задание `SAST` проверяет код приложения и миграций правилами безопасности
 Ruff (группа `S`, flake8-bandit). Версия Ruff закреплена в `requirements.lock`.
+
+Задание «Зависимости и секреты» проверяет версии из `requirements.lock` через pip-audit и историю
+проверяемого коммита через Gitleaks. В артефакте `dependency-and-secret-scans-<SHA>-<попытка>`
+лежат `sca.json` и `secrets.json`. Для совпадения Gitleaks сохраняются правило, путь, строка и коммит.
+На `d7e1541` pip-audit обнаружил CVE-2026-114603 и CVE-2026-126360 в `opentelemetry-api`
+1.45.0 и GHSA-xmj3-9gf7-h52w в сборочной зависимости `setuptools` 84.0.0.
+После обновления до 1.45.2 и 84.1.0 повторный аудит на macOS 10 декабря 2026 года дал 0 находок.
 
 Из корня репозитория с активированным `.venv`:
 

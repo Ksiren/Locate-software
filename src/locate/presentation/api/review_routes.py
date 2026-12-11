@@ -5,7 +5,7 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from locate.application.use_cases.review import (
@@ -20,10 +20,10 @@ from locate.domain.claim import Claim, ClaimStatus
 from locate.domain.issuance import Issuance
 from locate.presentation.api.claim_fields import ClaimId, ClaimText
 from locate.presentation.api.current_user import CurrentUser
+from locate.presentation.api.item_requests import ItemId
 from locate.presentation.api.json_body_route import JsonBodyRoute
 
 MAX_DB_ID = 2**63 - 1
-ItemId = Annotated[int, Path(gt=0, le=MAX_DB_ID)]
 BodyId = Annotated[int, Field(strict=True, gt=0, le=MAX_DB_ID)]
 
 
