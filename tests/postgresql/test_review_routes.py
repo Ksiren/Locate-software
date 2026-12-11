@@ -189,15 +189,17 @@ def test_parallel_requests_result_in_one_issuance(
 ) -> None:
     ready = Barrier(2)
 
-    def send(client: TestClient, claim_id: int) -> tuple[int, int]:
+    def send(client: TestClient, claim_id: int, headers: dict[str, str]) -> tuple[int, int]:
         ready.wait(timeout=15)
-        response = client.post(_ISSUE, json={"claim_id": claim_id}, headers=_STAFF)
+        response = client.post(_ISSUE, json={"claim_id": claim_id}, headers=headers)
         return claim_id, response.status_code
 
     # Синхронизируем запросы, а не создание двух приложений.
     with make_client() as first, make_client() as second, ThreadPoolExecutor(max_workers=2) as pool:
-        left = pool.submit(send, first, claims[0])
-        right = pool.submit(send, second, claims[1])
+        first_headers = staff_login(first)
+        second_headers = staff_login(second)
+        left = pool.submit(send, first, claims[0], first_headers)
+        right = pool.submit(send, second, claims[1], second_headers)
         outcomes = [left.result(), right.result()]
     assert sorted(status for _, status in outcomes) == [201, 409]
     winner = next(claim_id for claim_id, status in outcomes if status == 201)
@@ -281,10 +283,14 @@ def test_lost_response_after_commit_does_not_allow_a_second_issuance(
     assert db_state(review_database) == ("issued", [(2, 1, 3)])
 
 
-def test_staff_password_login_can_issue(client: TestClient, review_database: Engine) -> None:
+def staff_login(client: TestClient) -> dict[str, str]:
     login = client.post("/auth/get_token", json={"login": "staff", "password": _PASSWORD})
     assert login.status_code == 200
-    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_staff_password_login_can_issue(client: TestClient, review_database: Engine) -> None:
+    headers = staff_login(client)
     assert client.get("/claims/2/review", headers=headers).status_code == 200
     response = client.post(_ISSUE, json={"claim_id": 2}, headers=headers)
     assert response.status_code == 201
